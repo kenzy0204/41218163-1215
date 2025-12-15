@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIBEcoding 專注工作站 - 單一檔案</title>
+    <style>
+        /* --- VIBEcoding Style: 專注模式主題 --- */
+        :root {
+            --color-dark: #1C1C1C; /* 煙燻黑 */
+            --color-light: #8D99AE; /* 水泥灰 */
+            --color-timer-fill: #E0E0E0; /* 灰白色 (番茄鐘圖形顏色, 需求 7) */
+            --color-primary: #FF6B6B; /* 專注亮紅 */
+            --color-text: #EAEAEA;
+            --color-text-dark: #333333; /* 用於淺色背景上的文字 */
+        }
+
+        body {
+            /* 需求 2: 漸層背景: 從煙燻黑到水泥灰 */
+            background: linear-gradient(135deg, var(--color-dark) 0%, var(--color-light) 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--color-text);
+            margin: 0;
+            transition: background-color 0.5s; /* 閃爍效果用 */
+        }
+
+        /* 需求 13: 閃爍類別 - 使用 !important 確保覆蓋漸層 */
+        .flash-white {
+            background-color: white !important; 
+            background-image: none !important; /* 確保移除漸層 */
+            transition: none;
+        }
+        .flash-black {
+            background-color: black !important; 
+            background-image: none !important; /* 確保移除漸層 */
+            transition: none;
+        }
+
+        .container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+        }
+
+        /* 需求 7 & 8: 圓形番茄鐘容器 (800px x 800px) */
+        .pomodoro-timer {
+            width: 800px;
+            height: 800px;
+            background-color: var(--color-timer-fill); /* 灰白色 */
+            border-radius: 50%; /* 圓形 */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 0 50px rgba(0, 0, 0, 0.5);
+            color: var(--color-text-dark); /* 圓形內的文字顏色 */
+        }
+
+        .timer-inner {
+            text-align: center;
+            padding: 50px;
+        }
+
+        #status-text {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        #time-display {
+            font-size: 10em;
+            font-weight: 700;
+            letter-spacing: 5px;
+            margin: 20px 0;
+        }
+
+        /* 需求 9, 10, 11: 控制按鈕 */
+        .control-buttons {
+            margin-top: 40px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+        }
+
+        .control-btn {
+            padding: 15px 30px;
+            border: none;
+            border-radius: 40px;
+            cursor: pointer;
+            font-size: 1.2em;
+            font-weight: 700;
+            transition: all 0.2s ease;
+            min-width: 120px;
+        }
+
+        .set-btn, .clear-btn {
+            background-color: #AAAAAA; 
+            color: var(--color-text-dark);
+        }
+
+        .start-btn {
+            background-color: var(--color-primary); 
+            color: white;
+        }
+
+        .control-btn:hover:not(:disabled) {
+            opacity: 0.9;
+            transform: scale(1.05);
+        }
+
+        .control-btn:disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        /* --- 設定彈出視窗 (Modal) --- */
+        .modal {
+            display: none; /* 預設隱藏 */
+            position: fixed;
+            z-index: 1;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.8);
+            backdrop-filter: blur(8px);
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-content {
+            background-color: var(--color-dark);
+            padding: 40px;
+            border-radius: 15px;
+            width: 300px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            color: var(--color-text);
+        }
+
+        .setting-group {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            align-items: center;
+        }
+
+        .setting-group input {
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid var(--color-light);
+            background-color: #333;
+            color: var(--color-text);
+            width: 80px;
+            text-align: center;
+        }
+
+        #apply-settings-btn, #close-modal-btn {
+            margin-top: 20px;
+            width: 48%;
+            display: inline-block;
+            padding: 10px;
+        }
+
+        /* 隱藏 YouTube Player (需求 5) */
+        #player {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div id="player"></div>
+
+    <div class="container">
+        <div class="pomodoro-timer" id="pomodoro-timer">
+            <div class="timer-inner">
+                <h2 id="status-text">工作時間</h2>
+                <h1 id="time-display">25:00</h1>
+                
+                <div class="control-buttons">
+                    <button id="set-btn" class="control-btn set-btn">SET</button> <button id="clear-btn" class="control-btn clear-btn">CLEAR</button> <button id="start-btn" class="control-btn start-btn primary">START</button> </div>
+                
+                <p class="cycle-info">循環: <span id="cycle-counter">0</span> / 4</p>
+            </div>
+        </div>
+    </div>
+
+    <div id="settings-modal" class="modal">
+        <div class="modal-content">
+            <h3>調整時間設定 (分鐘)</h3>
+            <div class="setting-group">
+                <label for="work-input">工作時間 (1-99):</label> <input type="number" id="work-input" value="25" min="1" max="99">
+            </div>
+            <div class="setting-group">
+                <label for="short-break-input">短休息:</label>
+                <input type="number" id="short-break-input" value="5" min="1">
+            </div>
+            <div class="setting-group">
+                <label for="long-break-input">長休息:</label>
+                <input type="number" id="long-break-input" value="15" min="1">
+            </div>
+            <button id="apply-settings-btn" class="control-btn primary">儲存</button>
+            <button id="close-modal-btn" class="control-btn">取消</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 核心變數設定 ---
+        let workDuration = 25 * 60; // 預設 25 分鐘 (秒)
+        let shortBreakDuration = 5 * 60; 
+        let longBreakDuration = 15 * 60; 
+        const MAX_WORK_MINUTES = 99; // 需求 3
+
+        let currentTime = workDuration;
+        let timerId = null;
+        let isRunning = false;
+        let currentCycle = 0; // 當前完成的工作+短休息組數
+        let isWorking = true;
+        let isPaused = false;
+        let flashIntervalId = null; // 需求 13 閃爍控制
+
+        // --- DOM 元素快取 ---
+        const body = document.body;
+        const timeDisplay = document.getElementById('time-display');
+        const statusText = document.getElementById('status-text');
+        const cycleCounter = document.getElementById('cycle-counter');
+        const startBtn = document.getElementById('start-btn');
+        const clearBtn = document.getElementById('clear-btn');
+        const setBtn = document.getElementById('set-btn');
+        const settingsModal = document.getElementById('settings-modal');
+        const applySettingsBtn = document.getElementById('apply-settings-btn');
+        const closeModalBtn = document.getElementById('close-modal-btn');
+        const workInput = document.getElementById('work-input');
+        const shortBreakInput = document.getElementById('short-break-input');
+        const longBreakInput = document.getElementById('long-break-input');
+
+        // --- 輔助函數 ---
+
+        // 格式化秒數為 MM:SS
+        function formatTime(seconds) {
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+            return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+        }
+
+        // 更新介面顯示
+        function updateDisplay() {
+            timeDisplay.textContent = formatTime(currentTime);
+            cycleCounter.textContent = currentCycle;
+            
+            // 更新狀態文字
+            if (isWorking) {
+                statusText.textContent = "工作時間";
+            } else if (currentCycle === 4) {
+                statusText.textContent = "長休息";
+            } else {
+                statusText.textContent = "短休息";
+            }
+        }
+
+        // --- 閃爍效果 (需求 13) ---
+        function startFlashing() {
+            if (flashIntervalId) return;
+            let isWhite = true;
+            flashIntervalId = setInterval(() => {
+                // 0.5 秒間隔切換黑白背景
+                body.classList.toggle('flash-white', isWhite);
+                body.classList.toggle('flash-black', !isWhite);
+                isWhite = !isWhite;
+            }, 500); 
+        }
+
+        function stopFlashing() {
+            clearInterval(flashIntervalId);
+            flashIntervalId = null;
+            // 清除黑白閃爍類別，讓 CSS 漸層背景恢復
+            body.classList.remove('flash-white', 'flash-black');
+        }
+
+        // --- 循環邏輯與狀態切換 (需求 6) ---
+        function nextState() {
+            stopFlashing();
+            
+            // 1. 如果在工作階段
+            if (isWorking) {
+                currentCycle++;
+                
+                if (currentCycle === 4) { // 達到 4 組，進入長休息
+                    isWorking = false;
+                    currentTime = longBreakDuration;
+                } else { // 進入短休息
+                    isWorking = false;
+                    currentTime = shortBreakDuration;
+                }
+            } 
+            // 2. 如果在休息階段 (短休息或長休息)
+            else {
+                isWorking = true;
+                currentTime = workDuration;
+
+                // 如果是長休息結束，重置循環計數
+                if (currentCycle === 4) {
+                    currentCycle = 0;
+                }
+            }
+            
+            sendNotification(isWorking ? "開始專注工作！" : "休息時間到了！"); // 需求 4
+            updateDisplay();
+            startTimer(); // 自動開始下一階段
+        }
+
+        // --- 計時器核心功能 ---
+
+        function countdown() {
+            if (currentTime <= 0) {
+                clearInterval(timerId);
+                isRunning = false;
+                startBtn.textContent = '繼續'; // 讓使用者按繼續進入下一階段
+                startBtn.classList.add('primary');
+                startBtn.disabled = false;
+                
+                startFlashing(); // <--- 時間到開始閃爍 (需求 13)
+                
+                return;
+            }
+
+            currentTime--;
+            updateDisplay();
+        }
+
+        function startTimer() {
+            // 暫停/繼續
+            if (isRunning && !isPaused) {
+                clearInterval(timerId);
+                isPaused = true;
+                startBtn.textContent = '繼續';
+                startBtn.classList.add('primary');
+                
+                if (window.YTPlayer) {
+                    YTPlayer.pauseVideo(); // 暫停音樂
+                }
+                return;
+            }
+
+            // START/繼續
+            if (!isRunning || isPaused) {
+                isRunning = true;
+                isPaused = false;
+                startBtn.textContent = '暫停';
+                startBtn.classList.remove('primary');
+                startBtn.disabled = false;
+                
+                // 如果是時間歸零後按 START/繼續，則進入下一階段
+                if (currentTime <= 0) {
+                    nextState();
+                    return;
+                }
+
+                timerId = setInterval(countdown, 1000);
+                
+                if (window.YTPlayer) {
+                    YTPlayer.playVideo(); // 播放 Lofi 音樂 (需求 5)
+                }
+            }
+        }
+        
+        // --- 事件處理器 (需求 9, 10, 11) ---
+
+        // START/PAUSE/繼續 按鈕
+        startBtn.addEventListener('click', startTimer);
+
+        // CLEAR 按鈕 (一鍵清除當前計時並回到初始工作狀態) (需求 10)
+        clearBtn.addEventListener('click', () => {
+            clearInterval(timerId);
+            stopFlashing(); // <--- 按 CLEAR 停止閃爍 (需求 13)
+            isRunning = false;
+            isPaused = false;
+            currentCycle = 0;
+            isWorking = true;
+            currentTime = workDuration;
+            
+            startBtn.textContent = 'START';
+            startBtn.classList.add('primary');
+            startBtn.disabled = false;
+
+            updateDisplay();
+            
+            if (window.YTPlayer) {
+                YTPlayer.stopVideo(); // 停止音樂
+            }
+        });
+
+        // SET 按鈕 (開啟設定視窗) (需求 9)
+        setBtn.addEventListener('click', () => {
+            workInput.value = workDuration / 60;
+            shortBreakInput.value = shortBreakDuration / 60;
+            longBreakInput.value = longBreakDuration / 60;
+            settingsModal.style.display = 'flex';
+        });
+
+        // 關閉設定視窗
+        closeModalBtn.addEventListener('click', () => {
+            settingsModal.style.display = 'none';
+        });
+
+        // 套用設定 (需求 3)
+        applySettingsBtn.addEventListener('click', () => {
+            const newWorkMinutes = parseInt(workInput.value);
+            const newShortBreakMinutes = parseInt(shortBreakInput.value);
+            const newLongBreakMinutes = parseInt(longBreakInput.value);
+
+            // 驗證工作時間
+            if (newWorkMinutes < 1 || newWorkMinutes > MAX_WORK_MINUTES || isNaN(newWorkMinutes)) {
+                alert(`工作時間必須在 1 到 ${MAX_WORK_MINUTES} 分鐘之間。`);
+                return;
+            }
+
+            // 更新核心變數
+            workDuration = newWorkMinutes * 60;
+            shortBreakDuration = newShortBreakMinutes * 60;
+            longBreakDuration = newLongBreakMinutes * 60;
+            
+            // 如果計時器未運行，立即應用新時間並重置循環
+            if (!isRunning) {
+                isWorking = true;
+                currentTime = workDuration;
+                currentCycle = 0;
+                updateDisplay();
+            }
+            
+            settingsModal.style.display = 'none';
+        });
+
+        // --- YouTube Lofi 音樂整合 (需求 5) ---
+        let YTPlayer;
+
+        // 載入 YouTube IFrame Player API
+        function loadYouTubeAPI() {
+            const tag = document.createElement('script');
+            tag.src = "https://www.youtube.com/iframe_api";
+            const firstScriptTag = document.getElementsByTagName('script')[0];
+            firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+        }
+
+        // API 準備完成後執行此函數
+        window.onYouTubeIframeAPIReady = function() {
+            // 使用 Lofi 電台 ID (ChilledCow / Lofi Girl)
+            const lofiChannelId = 'jfKfPfyBkdg'; 
+            
+            YTPlayer = new YT.Player('player', {
+                videoId: lofiChannelId,
+                playerVars: {
+                    'autoplay': 0, 
+                    'controls': 0, // 隱藏控制項，實現「不可跳過」
+                    'loop': 1,
+                    'playlist': lofiChannelId,
+                    'iv_load_policy': 3, 
+                    'modestbranding': 1 
+                },
+                events: {
+                    // 如果音樂播放結束 (例如直播結束)，可以讓它重試或載入另一個
+                    'onStateChange': (event) => {
+                        if (event.data === YT.PlayerState.ENDED) {
+                            YTPlayer.playVideo(); // 嘗試重新播放
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- 瀏覽器通知 (需求 4) ---
+        function requestNotificationPermission() {
+            if (!("Notification" in window)) return;
+            if (Notification.permission !== "granted") {
+                Notification.requestPermission();
+            }
+        }
+
+        function sendNotification(message) {
+            // 僅當 Notification 權限被授權且使用者不在當前頁面時發送
+            if (Notification.permission === "granted" && document.hidden) {
+                new Notification("番茄鐘專注助手", {
+                    body: message
+                });
+            }
+        }
+
+        // --- 初始啟動 ---
+        window.onload = () => {
+            requestNotificationPermission();
+            loadYouTubeAPI();
+            updateDisplay();
+        };
+    </script>
+</body>
+</html>
