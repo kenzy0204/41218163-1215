@@ -1,0 +1,82 @@
+<!DOCT<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>隨機數字選擇器</title>
+    <style>
+        /* CSS 樣式設定 */
+        body {
+            font-family: "Microsoft JhengHei", Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f0f2f5;
+        }
+        .card {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            text-align: center;
+            width: 300px;
+        }
+        h1 { color: #333; margin-bottom: 20px; }
+        #result {
+            font-size: 4rem;
+            font-weight: bold;
+            color: #007bff;
+            margin: 20px 0;
+            min-height: 80px;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1.1rem;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+            width: 100%;
+        }
+        button:hover { background-color: #0056b3; }
+        .links { margin-top: 25px; border-top: 1px solid #eee; pt: 15px; }
+        .links a {
+            color: #666;
+            text-decoration: none;
+            font-size: 0.9rem;
+            margin: 0 10px;
+        }
+        .links a:hover { color: #007bff; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h1>幸運數字</h1>
+        <div id="result">--</div>
+        <button onclick="generateNumber()">點我抽取數字</button>
+
+        <div class="links">
+            <br>
+            <a href="https://www.google.com" target="_blank">Google</a>
+            <a href="about.html">關於我</a>
+        </div>
+    </div>
+
+    <script>
+        function generateNumber() {
+            // Math.random() 產生 0~1 之間的浮點數
+            // 乘以 99 並加 1，再用 Math.floor 無條件捨去
+            const randomNumber = Math.floor(Math.random() * 99) + 1;
+            
+            // 將結果顯示在網頁上
+            document.getElementById('result').innerText = randomNumber;
+        }
+    </script>
+
+</body>
+</html>
